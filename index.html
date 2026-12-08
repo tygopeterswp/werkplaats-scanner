@@ -150,7 +150,20 @@ async function barcodeGevonden(code) {
     console.log(e);
   }
 
-  document.getElementById('opnieuw').hidden = false;
+const parameters = new URLSearchParams(window.location.search);
+const token = parameters.get('token');
+
+if (window.opener && token) {
+  window.opener.postMessage({
+    type: 'werkplaats-barcode',
+    barcode: code,
+    token: token
+  }, '*');
+
+  window.close();
+}
+
+document.getElementById('opnieuw').hidden = false;
 }
 </script>
 
