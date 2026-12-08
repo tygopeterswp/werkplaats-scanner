@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Werkplaats scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+body {
+  background: #101114;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+h1 {
+  color: #ffb000;
+  font-size: 26px;
+}
+#reader {
+  width: 100%;
+  max-width: 650px;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 15px;
+}
+button {
+  background: #ffb000;
+  color: black;
+  border: none;
+  padding: 18px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  width: 100%;
+  max-width: 650px;
+  margin-top: 15px;
+}
+#resultaat {
+  color: #55dd88;
+  font-size: 24px;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+#status {
+  color: #aaaaaa;
+  margin: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Werkplaats scanner</h1>
+<p>Richt de camera op de barcode</p>
+
+<div id="reader"></div>
+<div id="status">Camera nog niet gestart</div>
+<div id="resultaat"></div>
+
+<button id="start" onclick="startScanner()">
+Camera starten
+</button>
+
+<button id="opnieuw" onclick="startScanner()" hidden>
+Opnieuw scannen
+</button>
+
+<script>
+let scanner;
+let gevonden = false;
+let bezig = false;
+
+async function startScanner() {
+  if (bezig) return;
+  bezig = true;
+  gevonden = false;
+
+  document.getElementById('resultaat').textContent = '';
+  document.getElementById('start').hidden = true;
+  document.getElementById('opnieuw').hidden = true;
+  document.getElementById('status').textContent =
+    'Camera starten...';
+
+  try {
+    scanner = new Html5Qrcode("reader", {
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ],
+      experimentalFeatures: {
+        useBarCodeDetectorIfSupported: true
+      }
+    });
+
+    await scanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 15,
+        videoConstraints: {
+          facingMode: "environment",
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        }
+      },
+      barcodeGevonden,
+      () => {}
+    );
+
+    if (!gevonden) {
+      document.getElementById('status').textContent =
+        'Zoeken naar barcode...';
+    }
+
+  } catch (e) {
+    document.getElementById('status').textContent =
+      'Camera fout: ' + e;
+    document.getElementById('start').hidden = false;
+  } finally {
+    bezig = false;
+  }
+}
+
+async function barcodeGevonden(code) {
+  if (gevonden) return;
+  gevonden = true;
+
+  document.getElementById('resultaat').textContent = code;
+  document.getElementById('status').textContent =
+    'Barcode gevonden!';
+
+  if (navigator.vibrate) {
+    navigator.vibrate(200);
+  }
+
+  try {
+    await scanner.stop();
+    scanner.clear();
+  } catch (e) {
+    console.log(e);
+  }
+
+  document.getElementById('opnieuw').hidden = false;
+}
+</script>
+
+</body>
+</html>
